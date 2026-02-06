@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Galaxy Craft: Space Shooter 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: 'Arial', sans-serif;
+  color: #0ff;
+}
+#gameContainer {
+  width: 600px;
+  height: 800px;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #00ffff;
+  box-shadow: 0 0 50px #00ffff, inset 0 0 50px rgba(0,255,255,0.1);
+  background: radial-gradient(ellipse at center, #001a4d 0%, #000 100%);
+}
+/* BACKGROUND STARS */
+.star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+}
+#starField {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+/* HUD */
+#hud {
+  position: absolute;
+  top: 10px;
+  width: 100%;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  z-index: 100;
+  font-weight: bold;
+  text-shadow: 0 0 10px #0ff;
+}
+.hudItem {
+  background: rgba(0, 255, 255, 0.1);
+  padding: 8px 15px;
+  border: 2px solid #0ff;
+  border-radius: 5px;
+  min-width: 120px;
+  text-align: center;
+}
+#level {
+  color: #ffff00;
+}
+#score {
+  color: #00ff00;
+}
+#coins {
+  color: #ffd700;
+}
+/* PLAYER SPACESHIP */
+#player {
+  width: 60px;
+  height: 80px;
+  position: absolute;
+  bottom: 30px;
+  left: 270px;
+  z-index: 50;
+}
+.shipBody {
+  width: 40px;
+  height: 60px;
+  background: linear-gradient(90deg, #00ff00, #00ccff, #00ff00);
+  position: absolute;
+  left: 10px;
+  top: 0;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 15px #00ff00;
+  border: 2px solid #0ff;
+}
+.shipWing {
+  width: 30px;
+  height: 40px;
+  background: linear-gradient(45deg, #00ffff, #0088ff);
+  position: absolute;
+  top: 25px;
+  box-shadow: 0 0 10px #0088ff;
+  border: 1px solid #0ff;
+}
+.shipWingL {
+  left: 0;
+  clip-path: polygon(100% 0%, 0% 50%, 100% 100%);
+}
+.shipWingR {
+  right: 0;
+  clip-path: polygon(0% 0%, 100% 50%, 0% 100%);
+}
+.shipFront {
+  width: 8px;
+  height: 20px;
+  background: #ffff00;
+  position: absolute;
+  left: 26px;
+  bottom: -20px;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  box-shadow: 0 0 20px #ffff00;
+}
+/* BULLETS */
+.bullet {
+  width: 6px;
+  height: 20px;
+  background: #ffff00;
+  position: absolute;
+  border-radius: 3px;
+  box-shadow: 0 0 10px #ffff00;
+  z-index: 30;
+}
+.bulletRed {
+  width: 8px;
+  height: 20px;
+  background: #ff0000;
+  box-shadow: 0 0 10px #ff0000;
+}
+/* ENEMIES */
+.enemy {
+  position: absolute;
+  z-index: 40;
+}
+.enemyShip {
+  width: 35px;
+  height: 50px;
+  background: linear-gradient(90deg, #ff4444, #ff0000, #ff4444);
+  border-radius: 5px 5px 10px 10px;
+  border: 2px solid #ff0000;
+  box-shadow: 0 0 15px #ff0000;
+  position: relative;
+}
+.enemyShip::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 30px;
+  background: #ff6666;
+  left: 7.5px;
+  top: -15px;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  box-shadow: 0 0 10px #ff0000;
+}
+/* POWER-UPS */
+.powerUp {
+  width: 30px;
+  height: 30px;
+  position: absolute;
+  border-radius: 50%;
+  z-index: 35;
+  animation: spin 2s linear infinite;
+}
+.shield {
+  background: radial-gradient(circle, #00ff00, #00aa00);
+  border: 2px solid #00ff00;
+  box-shadow: 0 0 15px #00ff00;
+}
+.health {
+  background: radial-gradient(circle, #ff6666, #ff0000);
+  border: 2px solid #ff0000;
+  box-shadow: 0 0 15px #ff0000;
+}
+.speed {
+  background: radial-gradient(circle, #ffaa00, #ff6600);
+  border: 2px solid #ffaa00;
+  box-shadow: 0 0 15px #ffaa00;
+}
+/* COINS */
+.coin {
+  width: 25px;
+  height: 25px;
+  position: absolute;
+  background: radial-gradient(circle at 30% 30%, #ffff00, #ffaa00);
+  border-radius: 50%;
+  border: 2px solid #ffaa00;
+  box-shadow: 0 0 15px #ffaa00;
+  z-index: 35;
+  animation: pulse 1s ease-in-out infinite;
+}
+/* EXPLOSIONS */
+.explosion {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(circle, #ffff00, #ff6600, #ff0000);
+  border-radius: 50%;
+  box-shadow: 0 0 30px #ff6600;
+  z-index: 60;
+  animation: explode 0.6s ease-out forwards;
+}
+@keyframes explode {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0); opacity: 0; }
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+/* MENU */
+#menu {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  text-align: center;
+  backdrop-filter: blur(5px);
+}
+#menu h1 {
+  font-size: 48px;
+  color: #0ff;
+  margin-bottom: 20px;
+  text-shadow: 0 0 20px #0ff, 0 0 40px #0088ff;
+}
+#menu p {
+  font-size: 16px;
+  color: #00ff00;
+  margin: 10px 0;
+}
+#startBtn, #continueBtn, #restartBtn {
+  padding: 15px 40px;
+  font-size: 18px;
+  margin-top: 20px;
+  background: linear-gradient(90deg, #0088ff, #00ffff);
+  color: #000;
+  border: 2px solid #0ff;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: all 0.3s;
+  box-shadow: 0 0 20px #0088ff;
+}
+#startBtn:hover, #continueBtn:hover, #restartBtn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px #00ffff;
+  background: linear-gradient(90deg, #00ffff, #0088ff);
+}
+#gameOver {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.98);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+  text-align: center;
+}
+#gameOver h2 {
+  font-size: 40px;
+  color: #ff0000;
+  margin-bottom: 20px;
+  text-shadow: 0 0 20px #ff0000;
+}
+#gameOver .stat {
+  font-size: 20px;
+  color: #0ff;
+  margin: 10px 0;
+}
+#gameOver .bestStat {
+  font-size: 22px;
+  color: #ffff00;
+  margin-top: 20px;
+  font-weight: bold;
+}
+.levelComplete {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 250;
+  text-align: center;
+}
+.levelComplete h2 {
+  font-size: 50px;
+  color: #00ff00;
+  margin-bottom: 20px;
+  text-shadow: 0 0 20px #00ff00;
+}
+.levelComplete .bonus {
+  font-size: 18px;
+  color: #ffff00;
+  margin: 15px 0;
+}
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <div id="starField"></div>
+  
+  <div id="hud">
+    <div class="hudItem">⭐ LV: <span id="levelNum">1</span></div>
+    <div class="hudItem">🛡️ HP: <span id="hp">3</span></div>
+    <div class="hudItem">💯 <span id="score">0</span></div>
+    <div class="hudItem">💰 <span id="coins">0</span></div>
+  </div>
+  
+  <div id="player">
+    <div class="shipBody"></div>
+    <div class="shipWing shipWingL"></div>
+    <div class="shipWing shipWingR"></div>
+    <div class="shipFront"></div>
+  </div>
+  
+  <div id="menu">
+    <h1>🚀 GALAXY CRAFT</h1>
+    <h1 style="font-size: 24px; color: #00ff00; margin-bottom: 30px;">Space Shooter 3D</h1>
+    <p>⬅️ ➡️ Harakat qilish</p>
+    <p>SPACE yoki CLICK - O'q solish</p>
+    <p>Dushmanlarni yo'q qiling va tanga yig'ing!</p>
+    <button id="startBtn">🎮 BOSHLASH</button>
+    <p id="bestScoreMenu" style="margin-top: 30px; color: #ffff00;"></p>
+  </div>
+  
+  <div id="gameOver">
+    <h2>💥 OYUN TUGADI 💥</h2>
+    <div class="stat">Bosqich: <span id="finalLevel">1</span></div>
+    <div class="stat">Balllar: <span id="finalScore">0</span></div>
+    <div class="stat">Tangalar: <span id="finalCoins">0</span></div>
+    <div class="bestStat" id="bestScoreStat"></div>
+    <button id="restartBtn" style="margin-top: 30px;">🔄 QAYTADAN</button>
+  </div>
+  
+  <div class="levelComplete">
+    <h2>✨ BOSQICH TUGADI! ✨</h2>
+    <div class="bonus">Bosqich: <span id="completedLevel">1</span></div>
+    <div class="bonus">Bonus: +100 ball</div>
+    <p style="color: #00ff00; margin-top: 30px; font-size: 16px;">Davom etmoqda...</p>
+  </div>
+</div>
+
+<audio id="shootSound" src="https://actions.google.com/sounds/v1/foley/metal_clank.ogg"></audio>
+<audio id="explosionSound" src="https://actions.google.com/sounds/v1/explosions/explosion.ogg"></audio>
+<audio id="coinSound" src="https://actions.google.com/sounds/v1/foley/coin_drop.ogg"></audio>
+
+<script>
+// ============= O'YIN KONFIGURATSIYASI =============
+const CONFIG = {
+  gameWidth: 600,
+  gameHeight: 800,
+  playerSpeed: 8,
+  bulletSpeed: 10,
+  enemySpeed: 2,
+};
+
+// ============= O'YIN O'ZGARUVCHILARI =============
+const gameContainer = document.getElementById('gameContainer');
+const player = document.getElementById('player');
+const menu = document.getElementById('menu');
+const gameOverDiv = document.getElementById('gameOver');
+const levelCompleteDiv = document.querySelector('.levelComplete');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+let gameState = {
+  running: false,
+  level: 1,
+  score: 0,
+  coins: 0,
+  hp: 3,
+  maxHp: 3,
+  playerX: 270,
+  enemies: [],
+  bullets: [],
+  enemyBullets: [],
+  powerUps: [],
+  particles: [],
+  waveCount: 0,
+  enemyKilled: 0,
+  enemiesPerWave: 5,
+  speedBoost: 1,
+  shieldActive: false,
+  shieldDuration: 0,
+};
+
+let keys = {};
+let saves = JSON.parse(localStorage.getItem('galaxyCraftSave')) || { 
+  bestScore: 0, 
+  bestLevel: 1,
+  totalCoins: 0 
+};
+
+// ============= YULDUZLI FONDA =============
+function createStarField() {
+  const starField = document.getElementById('starField');
+  for (let i = 0; i < 100; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.width = Math.random() * 2 + 'px';
+    star.style.height = star.style.width;
+    star.style.left = Math.random() * 600 + 'px';
+    star.style.top = Math.random() * 800 + 'px';
+    star.style.opacity = Math.random();
+    starField.appendChild(star);
+  }
+}
+
+// ============= O'YIN BOSHLASHI =============
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+
+function startGame() {
+  menu.style.display = 'none';
+  gameOverDiv.style.display = 'none';
+  gameState = {
+    running: true,
+    level: 1,
+    score: 0,
+    coins: 0,
+    hp: 3,
+    maxHp: 3,
+    playerX: 270,
+    enemies: [],
+    bullets: [],
+    enemyBullets: [],
+    powerUps: [],
+    particles: [],
+    waveCount: 0,
+    enemyKilled: 0,
+    enemiesPerWave: 5,
+    speedBoost: 1,
+    shieldActive: false,
+    shieldDuration: 0,
+  };
+  updateHUD();
+}
+
+// ============= KLAVIATURA VA SICHQONCHA =============
+document.addEventListener('keydown', (e) => {
+  keys[e.key] = true;
+  if (e.key === ' ') {
+    e.preventDefault();
+    shoot();
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  keys[e.key] = false;
+});
+
+gameContainer.addEventListener('click', shoot);
+
+// ============= O'Q SOLISH =============
+function shoot() {
+  if (!gameState.running) return;
+  document.getElementById('shootSound').play().catch(() => {});
+  
+  const bullet = document.createElement('div');
+  bullet.className = 'bullet';
+  bullet.style.left = (gameState.playerX + 30) + 'px';
+  bullet.style.top = (CONFIG.gameHeight - 100) + 'px';
+  gameContainer.appendChild(bullet);
+  
+  gameState.bullets.push({
+    el: bullet,
+    x: gameState.playerX + 30,
+    y: CONFIG.gameHeight - 100,
+  });
+}
+
+// ============= DUSHMAN YARATISH =============
+function spawnEnemy() {
+  if (!gameState.running) return;
+  
+  const x = Math.random() * (CONFIG.gameWidth - 40);
+  const enemy = document.createElement('div');
+  enemy.className = 'enemy';
+  enemy.style.left = x + 'px';
+  enemy.style.top = '-60px';
+  
+  const ship = document.createElement('div');
+  ship.className = 'enemyShip';
+  enemy.appendChild(ship);
+  
+  gameContainer.appendChild(enemy);
+  
+  gameState.enemies.push({
+    el: enemy,
+    x: x,
+    y: -60,
+    vx: (Math.random() - 0.5) * 4,
+    shootTimer: Math.random() * 100 + 50,
+    hp: gameState.level,
+  });
+}
+
+// ============= QO'SHIMCHA YARATISH =============
+function spawnPowerUp(x, y) {
+  const types = ['shield', 'health', 'speed'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  
+  const powerUp = document.createElement('div');
+  powerUp.className = 'powerUp ' + type;
+  powerUp.style.left = x + 'px';
+  powerUp.style.top = y + 'px';
+  gameContainer.appendChild(powerUp);
+  
+  gameState.powerUps.push({
+    el: powerUp,
+    x: x,
+    y: y,
+    type: type,
+  });
+}
+
+// ============= TANGA YARATISH =============
+function spawnCoin(x, y) {
+  const coin = document.createElement('div');
+  coin.className = 'coin';
+  coin.style.left = x + 'px';
+  coin.style.top = y + 'px';
+  gameContainer.appendChild(coin);
+  
+  gameState.particles.push({
+    el: coin,
+    x: x,
+    y: y,
+    type: 'coin',
+  });
+}
+
+// ============= COLLISION =============
+function checkCollision(obj1, obj2) {
+  const rect1 = obj1.getBoundingClientRect();
+  const rect2 = obj2.getBoundingClientRect();
+  
+  return !(rect1.right < rect2.left || 
+           rect1.left > rect2.right || 
+           rect1.bottom < rect2.top || 
+           rect1.top > rect2.bottom);
+}
+
+// ============= EXPLOSION =============
+function createExplosion(x, y) {
+  const explosion = document.createElement('div');
+  explosion.className = 'explosion';
+  explosion.style.left = (x - 20) + 'px';
+  explosion.style.top = (y - 20) + 'px';
+  gameContainer.appendChild(explosion);
+  
+  document.getElementById('explosionSound').play().catch(() => {});
+  
+  setTimeout(() => explosion.remove(), 600);
+}
+
+// ============= HUD YANGILASH =============
+function updateHUD() {
+  document.getElementById('levelNum').textContent = gameState.level;
+  document.getElementById('hp').textContent = gameState.hp;
+  document.getElementById('score').textContent = gameState.score;
+  document.getElementById('coins').textContent = gameState.coins;
+}
+
+// ============= ASOSIY O'YIN HALQASI =============
+function gameLoop() {
+  if (!gameState.running) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+  
+  // PLAYER HARAKATI
+  if (keys['ArrowLeft'] || keys['a']) {
+    gameState.playerX = Math.max(0, gameState.playerX - CONFIG.playerSpeed);
+  }
+  if (keys['ArrowRight'] || keys['d']) {
+    gameState.playerX = Math.min(CONFIG.gameWidth - 60, gameState.playerX + CONFIG.playerSpeed);
+  }
+  player.style.left = gameState.playerX + 'px';
+  
+  // DUSHMANLARNI YARATISH
+  if (gameState.waveCount % 30 === 0 && gameState.waveCount > 0) {
+    spawnEnemy();
+  }
+  gameState.waveCount++;
+  
+  // O'QLAR YANGILASH
+  gameState.bullets.forEach((bullet, i) => {
+    bullet.y -= CONFIG.bulletSpeed;
+    bullet.el.style.top = bullet.y + 'px';
+    
+    if (bullet.y < -20) {
+      bullet.el.remove();
+      gameState.bullets.splice(i, 1);
+    }
+  });
+  
+  // DUSHMANLAR YANGILASH
+  gameState.enemies.forEach((enemy, i) => {
+    enemy.y += CONFIG.enemySpeed * gameState.speedBoost;
+    enemy.x += enemy.vx;
+    
+    if (enemy.x < 0) enemy.vx = Math.abs(enemy.vx);
+    if (enemy.x > CONFIG.gameWidth - 40) enemy.vx = -Math.abs(enemy.vx);
+    
+    enemy.el.style.top = enemy.y + 'px';
+    enemy.el.style.left = enemy.x + 'px';
+    
+    // DUSHMAN O'Q SOLISH
+    enemy.shootTimer--;
+    if (enemy.shootTimer <= 0) {
+      const eBullet = document.createElement('div');
+      eBullet.className = 'bullet bulletRed';
+      eBullet.style.left = (enemy.x + 15) + 'px';
+      eBullet.style.top = (enemy.y + 50) + 'px';
+      gameContainer.appendChild(eBullet);
+      
+      gameState.enemyBullets.push({
+        el: eBullet,
+        x: enemy.x + 15,
+        y: enemy.y + 50,
+      });
+      
+      enemy.shootTimer = 60 + Math.random() * 100;
+    }
+    
+    // DUSHMAN COLLISION
+    if (checkCollision(enemy.el, player)) {
+      if (!gameState.shieldActive) {
+        gameState.hp--;
+        createExplosion(gameState.playerX, CONFIG.gameHeight - 50);
+        if (gameState.hp <= 0) {
+          endGame();
+        }
+      } else {
+        gameState.shieldActive = false;
+      }
+      enemy.el.remove();
+      gameState.enemies.splice(i, 1);
+    }
+    
+    // DUSHMAN O'Q COLLISION
+    gameState.bullets.forEach((bullet, bi) => {
+      if (checkCollision(bullet.el, enemy.el)) {
+        enemy.hp--;
+        bullet.el.remove();
+        gameState.bullets.splice(bi, 1);
+        
+        if (enemy.hp <= 0) {
+          createExplosion(enemy.x, enemy.y);
+          gameState.score += 10 * gameState.level;
+          gameState.enemyKilled++;
+          
+          if (Math.random() < 0.4) spawnPowerUp(enemy.x, enemy.y);
+          if (Math.random() < 0.3) spawnCoin(enemy.x, enemy.y);
+          
+          enemy.el.remove();
+          gameState.enemies.splice(i, 1);
+          
+          // BOSQICH TUGADI?
+          if (gameState.enemyKilled >= gameState.enemiesPerWave * gameState.level) {
+            levelUp();
+          }
+        }
+      }
+    });
+    
+    // DUSHMAN EKRANDAN CHIQDI
+    if (enemy.y > CONFIG.gameHeight) {
+      enemy.el.remove();
+      gameState.enemies.splice(i, 1);
+    }
+  });
+  
+  // DUSHMAN O'QLARI YANGILASH
+  gameState.enemyBullets.forEach((bullet, i) => {
+    bullet.y += 5;
+    bullet.el.style.top = bullet.y + 'px';
+    
+    if (checkCollision(bullet.el, player)) {
+      if (!gameState.shieldActive) {
+        gameState.hp--;
+        createExplosion(gameState.playerX, CONFIG.gameHeight - 50);
+        if (gameState.hp <= 0) {
+          endGame();
+        }
+      } else {
+        gameState.shieldActive = false;
+      }
+      bullet.el.remove();
+      gameState.enemyBullets.splice(i, 1);
+    }
+    
+    if (bullet.y > CONFIG.gameHeight) {
+      bullet.el.remove();
+      gameState.enemyBullets.splice(i, 1);
+    }
+  });
+  
+  // QO'SHIMCHALAR YANGILASH
+  gameState.powerUps.forEach((powerUp, i) => {
+    powerUp.y += 3;
+    powerUp.el.style.top = powerUp.y + 'px';
+    
+    if (checkCollision(powerUp.el, player)) {
+      document.getElementById('coinSound').play().catch(() => {});
+      
+      if (powerUp.type === 'shield') {
+        gameState.shieldActive = true;
+        gameState.shieldDuration = 300;
+      } else if (powerUp.type === 'health') {
+        gameState.hp = Math.min(gameState.maxHp, gameState.hp + 1);
+      } else if (powerUp.type === 'speed') {
+        gameState.speedBoost = 1.5;
+        setTimeout(() => { gameState.speedBoost = 1; }, 5000);
+      }
+      
+      powerUp.el.remove();
+      gameState.powerUps.splice(i, 1);
+    }
+    
+    if (powerUp.y > CONFIG.gameHeight) {
+      powerUp.el.remove();
+      gameState.powerUps.splice(i, 1);
+    }
+  });
+  
+  // TANGALAR YANGILASH
+  gameState.particles.forEach((particle, i) => {
+    particle.y += 4;
+    particle.el.style.top = particle.y + 'px';
+    
+    if (checkCollision(particle.el, player)) {
+      gameState.coins += 5;
+      document.getElementById('coinSound').play().catch(() => {});
+      particle.el.remove();
+      gameState.particles.splice(i, 1);
+    }
+    
+    if (particle.y > CONFIG.gameHeight) {
+      particle.el.remove();
+      gameState.particles.splice(i, 1);
+    }
+  });
+  
+  updateHUD();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============= BOSQICH TUGATISH =============
+function levelUp() {
+  gameState.running = false;
+  gameState.level++;
+  gameState.score += 100;
+  gameState.enemyKilled = 0;
+  gameState.enemiesPerWave = 5 + gameState.level;
+  
+  document.getElementById('completedLevel').textContent = gameState.level - 1;
+  levelCompleteDiv.style.display = 'flex';
+  
+  setTimeout(() => {
+    levelCompleteDiv.style.display = 'none';
+    gameState.running = true;
+    gameState.enemies.forEach(e => e.el.remove());
+    gameState.enemies = [];
+    gameState.waveCount = 0;
+  }, 3000);
+}
+
+// ============= O'YIN TUGASHI =============
+function endGame() {
+  gameState.running = false;
+  
+  saves.bestScore = Math.max(saves.bestScore, gameState.score);
+  saves.bestLevel = Math.max(saves.bestLevel, gameState.level);
+  saves.totalCoins += gameState.coins;
+  localStorage.setItem('galaxyCraftSave', JSON.stringify(saves));
+  
+  document.getElementById('finalLevel').textContent = gameState.level;
+  document.getElementById('finalScore').textContent = gameState.score;
+  document.getElementById('finalCoins').textContent = gameState.coins;
+  document.getElementById('bestScoreStat').textContent = 
+    '⭐ ENG YAXSHI: ' + saves.bestScore + ' | 📊 LV: ' + saves.bestLevel;
+  
+  gameOverDiv.style.display = 'flex';
+}
+
+// ============= MENYU YANGILASH =============
+document.getElementById('bestScoreMenu').textContent = 
+  '⭐ ENG YAXSHI: ' + saves.bestScore + ' | 💰 TANGALAR: ' + saves.totalCoins;
+
+createStarField();
+gameLoop();
+</script>
+</body>
+</html>
